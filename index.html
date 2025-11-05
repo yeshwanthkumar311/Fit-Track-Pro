@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fit Track Pro </title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative; /* For loading overlay */
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .bmi-display {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .bmi-normal { background: linear-gradient(135deg, #4CAF50, #45a049); color: white; }
+        .bmi-underweight { background: linear-gradient(135deg, #2196F3, #1976D2); color: white; }
+        .bmi-overweight { background: linear-gradient(135deg, #FF9800, #F57C00); color: white; }
+        .bmi-obese { background: linear-gradient(135deg, #f44336, #d32f2f); color: white; }
+
+        .recommendation {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+            background: #f8f9ff;
+        }
+
+        .habit-analysis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .habit-item {
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+
+        .habit-good { border-color: #4CAF50; background: #f1f8e9; }
+        .habit-bad { border-color: #f44336; background: #ffebee; }
+        .habit-moderate { border-color: #FF9800; background: #fff3e0; }
+
+        .workout-plan, .diet-plan {
+            margin-top: 25px;
+        }
+
+        .plan-day {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #667eea;
+        }
+
+        .plan-day h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .exercise-item, .meal-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 8px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 10;
+            flex-direction: column;
+            gap: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #555;
+            display: none; /* Initially hidden */
+        }
+        
+        .spinner {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .step-navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 15px;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            background: linear-gradient(135deg, #868e96, #5a6268);
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            box-shadow: 0 10px 25px rgba(90, 98, 104, 0.3);
+        }
+        
+        /* New style for the download button at the bottom */
+        .download-container {
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Fit Track Pro</h1>
+            <p>Your complete fitness and nutrition companion, powered by AI</p>
+        </div>
+
+        <div class="card" id="formCard">
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <p>Generating your personalized plan...</p>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+
+            <div class="step active" id="step1">
+                <h2>📊 Basic Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" placeholder="Enter your age" min="10" max="120" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" required>
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="height">Height (cm)</label>
+                        <input type="number" id="height" placeholder="Enter height in cm" min="100" max="250" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="weight">Current Weight (kg)</label>
+                        <input type="number" id="weight" placeholder="Enter current weight" min="30" max="300" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity">Activity Level</label>
+                        <select id="activity" required>
+                            <option value="">Select Activity Level</option>
+                            <option value="1.2">Sedentary (desk job, no exercise)</option>
+                            <option value="1.375">Lightly active (light exercise 1-3 days/week)</option>
+                            <option value="1.55">Moderately active (moderate exercise 3-5 days/week)</option>
+                            <option value="1.725">Very active (hard exercise 6-7 days/week)</option>
+                            <option value="1.9">Extremely active (very hard exercise, physical job)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="step-navigation">
+                    <div></div>
+                    <button class="btn" onclick="nextStep()">Next Step →</button>
+                </div>
+            </div>
+
+            <div class="step" id="step2">
+                <h2>🎯 Goals & Preferences</h2>
+                <div class="form-group">
+                    <label for="goal">Primary Goal</label>
+                    <select id="goal" required>
+                        <option value="">Select your primary goal</option>
+                        <option value="lose">Lose Weight</option>
+                        <option value="gain">Gain Weight</option>
+                        <option value="maintain">Maintain Weight</option>
+                        <option value="muscle">Build Muscle</option>
+                        <option value="fitness">Improve Fitness</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="targetWeight">Target Weight (kg) - Optional</label>
+                        <input type="number" id="targetWeight" placeholder="Enter target weight" min="30" max="300" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="timeline">Timeline (weeks)</label>
+                        <input type="number" id="timeline" placeholder="How many weeks to reach goal?" min="4" max="104" value="12">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Dietary Preferences</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="vegetarian">
+                            <label for="vegetarian">Vegetarian</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="vegan">
+                            <label for="vegan">Vegan</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="keto">
+                            <label for="keto">Keto</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="lowCarb">
+                            <label for="lowCarb">Low Carb</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="glutenFree">
+                            <label for="glutenFree">Gluten Free</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="dairyFree">
+                            <label for="dairyFree">Dairy Free</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="step-navigation">
+                    <button class="btn btn-secondary" onclick="prevStep()">← Previous</button>
+                    <button class="btn" onclick="nextStep()">Next Step →</button>
+                </div>
+            </div>
+
+            <div class="step" id="step3">
+                <h2>💡 Lifestyle Habits Assessment</h2>
+                <div class="form-group">
+                    <label for="sleepHours">Average Sleep Hours per Night</label>
+                    <input type="number" id="sleepHours" placeholder="Hours of sleep" min="3" max="12" step="0.5" required>
+                </div>
+                <div class="form-group">
+                    <label for="waterIntake">Daily Water Intake (glasses)</label>
+                    <input type="number" id="waterIntake" placeholder="Number of glasses" min="0" max="20" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="smokingFreq">Smoking Frequency</label>
+                        <select id="smokingFreq" required>
+                            <option value="never">Never</option>
+                            <option value="rarely">Rarely (few times a year)</option>
+                            <option value="occasionally">Occasionally (few times a month)</option>
+                            <option value="regularly">Regularly (few times a week)</option>
+                            <option value="daily">Daily</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="alcoholFreq">Alcohol Consumption</label>
+                        <select id="alcoholFreq" required>
+                            <option value="never">Never</option>
+                            <option value="rarely">Rarely (few times a year)</option>
+                            <option value="occasionally">Occasionally (few times a month)</option>
+                            <option value="regularly">Regularly (few times a week)</option>
+                            <option value="daily">Daily</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="stressLevel">Stress Level (1-10)</label>
+                        <input type="range" id="stressLevel" min="1" max="10" value="5" oninput="document.getElementById('stressValue').textContent = this.value">
+                        <div>Current: <span id="stressValue">5</span></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="exerciseFreq">Exercise Frequency (days/week)</label>
+                        <input type="number" id="exerciseFreq" placeholder="Days per week" min="0" max="7" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="dietHabits">Current Diet Habits</label>
+                    <textarea id="dietHabits" placeholder="Describe your current eating habits, meal timing, favorite foods, etc." rows="3"></textarea>
+                </div>
+                <div class="step-navigation">
+                    <button class="btn btn-secondary" onclick="prevStep()">← Previous</button>
+                    <button class="btn" id="generatePlanBtn" onclick="generateAndShowPlan()">Get My Plan 🚀</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <div id="pdfContent">
+                <div class="card" id="analysisCard">
+                    <h2>📈 Your Health Analysis</h2>
+                    <div id="bmiResults"></div>
+                    <div class="stats-grid" id="statsGrid"></div>
+                </div>
+
+                <div class="card" id="habitsCard">
+                    <h2>🔍 Habit Analysis & Recommendations</h2>
+                    <div class="habit-analysis" id="habitAnalysis"></div>
+                </div>
+
+                <div class="card workout-plan" id="workoutCard">
+                    <h2>💪 Personalized Workout Plan</h2>
+                    <div id="workoutPlan"></div>
+                </div>
+
+                <div class="card diet-plan" id="dietCard">
+                    <h2>🍽️ Personalized Diet Plan</h2>
+                    <div id="dietPlan"></div>
+                </div>
+            </div>
+            
+            <div class="download-container">
+                <button class="btn" id="downloadBtn" onclick="downloadPDF()">Download as PDF 📄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 3;
+        let userData = {};
+
+        function updateProgress() {
+            const progress = ((currentStep - 1) / (totalSteps - 1)) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        function nextStep() {
+            if (validateStep(currentStep)) {
+                if (currentStep < totalSteps) {
+                    document.getElementById(`step${currentStep}`).classList.remove('active');
+                    currentStep++;
+                    document.getElementById(`step${currentStep}`).classList.add('active');
+                    updateProgress();
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                document.getElementById(`step${currentStep}`).classList.remove('active');
+                currentStep--;
+                document.getElementById(`step${currentStep}`).classList.add('active');
+                updateProgress();
+            }
+        }
+
+        function validateStep(step) {
+            const requiredFields = {
+                1: ['name', 'age', 'gender', 'height', 'weight', 'activity'],
+                2: ['goal', 'timeline'],
+                3: ['sleepHours', 'waterIntake', 'smokingFreq', 'alcoholFreq', 'exerciseFreq']
+            };
+            const fields = requiredFields[step];
+            for (let field of fields) {
+                const element = document.getElementById(field);
+                if (!element.value) {
+                    element.focus();
+                    alert(`Please fill in the ${field.replace(/([A-Z])/g, ' $1').toLowerCase()} field.`);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function collectUserData() {
+            userData = {
+                name: document.getElementById('name').value,
+                age: parseInt(document.getElementById('age').value),
+                gender: document.getElementById('gender').value,
+                height: parseFloat(document.getElementById('height').value),
+                weight: parseFloat(document.getElementById('weight').value),
+                activity: parseFloat(document.getElementById('activity').value),
+                activity_level_text: document.getElementById('activity').options[document.getElementById('activity').selectedIndex].text,
+                goal: document.getElementById('goal').value,
+                targetWeight: parseFloat(document.getElementById('targetWeight').value) || null,
+                timeline: parseInt(document.getElementById('timeline').value) || 12,
+                dietary_preferences: {
+                    vegetarian: document.getElementById('vegetarian').checked,
+                    vegan: document.getElementById('vegan').checked,
+                    keto: document.getElementById('keto').checked,
+                    lowCarb: document.getElementById('lowCarb').checked,
+                    glutenFree: document.getElementById('glutenFree').checked,
+                    dairyFree: document.getElementById('dairyFree').checked,
+                },
+                sleepHours: parseFloat(document.getElementById('sleepHours').value),
+                waterIntake: parseInt(document.getElementById('waterIntake').value),
+                smokingFreq: document.getElementById('smokingFreq').value,
+                alcoholFreq: document.getElementById('alcoholFreq').value,
+                stressLevel: parseInt(document.getElementById('stressLevel').value),
+                exerciseFreq: parseInt(document.getElementById('exerciseFreq').value),
+                dietHabits: document.getElementById('dietHabits').value
+            };
+        }
+
+        function calculateBMI(weight, height) {
+            const heightInMeters = height / 100;
+            return weight / (heightInMeters * heightInMeters);
+        }
+
+        function getBMICategory(bmi) {
+            if (bmi < 18.5) return { category: 'Underweight', class: 'bmi-underweight' };
+            if (bmi < 25) return { category: 'Normal weight', class: 'bmi-normal' };
+            if (bmi < 30) return { category: 'Overweight', class: 'bmi-overweight' };
+            return { category: 'Obese', class: 'bmi-obese' };
+        }
+
+        function calculateTDEE(weight, height, age, gender, activity) {
+            let bmr;
+            if (gender === 'male') {
+                bmr = 88.362 + (13.397 * weight) + (4.799 * height) - (5.677 * age);
+            } else {
+                bmr = 447.593 + (9.247 * weight) + (3.098 * height) - (4.330 * age);
+            }
+            return Math.round(bmr * activity);
+        }
+
+        async function generateAndShowPlan() {
+            if (!validateStep(3)) return;
+            
+            collectUserData();
+
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const generateBtn = document.getElementById('generatePlanBtn');
+            loadingOverlay.style.display = 'flex';
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    "habitAnalysis": { type: "ARRAY", items: { type: "OBJECT", properties: { "category": { "type": "STRING" }, "status": { "type": "STRING", "enum": ["good", "moderate", "bad"] }, "message": { "type": "STRING" }, "recommendation": { "type": "STRING" } } } },
+                    "workoutPlan": { type: "OBJECT", properties: { "focus": { "type": "STRING" }, "days": { type: "ARRAY", items: { type: "OBJECT", properties: { "day": { "type": "STRING" }, "exercises": { type: "ARRAY", items: { type: "OBJECT", properties: { "name": { "type": "STRING" }, "details": { "type": "STRING" }, "calories": { "type": "STRING" } } } } } } } } },
+                    "dietPlan": { type: "OBJECT", properties: { "targetCalories": { "type": "INTEGER" }, "macros": { type: "OBJECT", properties: { "protein": { "type": "INTEGER" }, "carbs": { "type": "INTEGER" }, "fats": { "type": "INTEGER" } } }, "plans": { type: "ARRAY", items: { type: "OBJECT", properties: { "day": { "type": "STRING" }, "meals": { type: "ARRAY", items: { type: "OBJECT", properties: { "meal": { "type": "STRING" }, "foods": { type: "ARRAY", items: { "type": "STRING" } }, "calories": { "type": "STRING" } } } } } } } } }
+                }
+            };
+            
+            const prompt = `You are an expert fitness and nutrition coach. A user has provided their health data and goals. Based on this information, generate a comprehensive and personalized health plan. User Data: - Name: ${userData.name} - Age: ${userData.age} - Gender: ${userData.gender} - Height: ${userData.height} cm - Weight: ${userData.weight} kg - Activity Level: ${userData.activity_level_text} - Primary Goal: ${userData.goal} - Target Weight: ${userData.targetWeight || 'Not specified'} kg - Timeline: ${userData.timeline} weeks - Dietary Preferences: ${Object.keys(userData.dietary_preferences).filter(k => userData.dietary_preferences[k]).join(', ') || 'None'} - Lifestyle: Sleeps ${userData.sleepHours} hours, drinks ${userData.waterIntake} glasses of water, smoking is ${userData.smokingFreq}, alcohol is ${userData.alcoholFreq}, stress level is ${userData.stressLevel}/10. - Current Habits: Exercises ${userData.exerciseFreq} days/week. Diet habits: ${userData.dietHabits || 'Not described'}. **Instructions for Plan Generation:** 1. **Workout Plan**: Generate a workout plan for exactly **${userData.exerciseFreq} days per week**, matching the user's preference. If the user selected 0 days, create a gentle 1 or 2-day starter plan to help them begin. Include appropriate rest days in the week. 2. **Diet Plan**: Generate a **full 7-day diet plan**. 3. **Habit Analysis**: Analyze the user's lifestyle habits and provide feedback. Provide your response ONLY as a valid JSON object that strictly adheres to the provided schema. Do not include any introductory text or markdown formatting.`;
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: schema
+                }
+            };
+
+            const apiKey = "AIzaSyC6INby63jrdQVQIuw9VDUCUeRL01hcJZ4"; // IMPORTANT: Replace with your Google AI Gemini API key
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorBody = await response.text();
+                    throw new Error(`API error! status: ${response.status}. Body: ${errorBody}`);
+                }
+                const result = await response.json();
+                
+                const jsonText = result.candidates[0].content.parts[0].text;
+                const apiData = JSON.parse(jsonText);
+
+                displayResults(apiData);
+
+            } catch (error) {
+                console.error("Error fetching or parsing API data:", error);
+                alert("Sorry, we couldn't generate your plan at this time. Please check the console for errors and ensure your API key is correct.");
+                document.getElementById('results').innerHTML = `<div class="card"><p style="color: red; text-align: center;">Error: Could not generate a plan. ${error.message}</p></div>`;
+                document.getElementById('results').style.display = 'block';
+            } finally {
+                loadingOverlay.style.display = 'none';
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Get My Plan 🚀';
+            }
+        }
+
+        function generateWeightRecommendation(currentWeight, minHealthyWeight, maxHealthyWeight) {
+            if (currentWeight > maxHealthyWeight) {
+                return `<p style="color: #ff6b6b;"><strong>Recommendation:</strong> To reach a healthy range, you could aim to lose at least <strong>${(currentWeight - maxHealthyWeight).toFixed(1)} kg</strong>.</p>`;
+            } else if (currentWeight < minHealthyWeight) {
+                return `<p style="color: #4ecdc4;"><strong>Recommendation:</strong> To reach a healthy range, you could aim to gain at least <strong>${(minHealthyWeight - currentWeight).toFixed(1)} kg</strong>.</p>`;
+            } else {
+                return `<p style="color: #51cf66;"><strong>Excellent!</strong> You are currently within your healthy weight range.</p>`;
+            }
+        }
+        
+        function displayResults(apiData) {
+            const bmi = calculateBMI(userData.weight, userData.height);
+            const bmiInfo = getBMICategory(bmi);
+            const tdee = calculateTDEE(userData.weight, userData.height, userData.age, userData.gender, userData.activity);
+            
+            const heightInMeters = userData.height / 100;
+            const minHealthyWeight = 18.5 * (heightInMeters * heightInMeters);
+            const maxHealthyWeight = 24.9 * (heightInMeters * heightInMeters);
+            
+            document.getElementById('bmiResults').innerHTML = `<div class="bmi-display ${bmiInfo.class}"><h3>${userData.name}'s Health Profile</h3><div style="font-size: 2.5em; font-weight: bold; margin: 10px 0;">Current BMI: ${bmi.toFixed(1)}</div><div style="font-size: 1.3em; margin-bottom: 10px;">Status: ${bmiInfo.category}</div><div style="font-size: 1.1em; margin-top: 15px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.3);">Healthy BMI Range for Adults: <strong>18.5 – 24.9</strong></div></div><div class="recommendation"><h4>📊 Weight Analysis</h4><p><strong>Current Weight:</strong> ${userData.weight.toFixed(1)} kg</p><p>For your height of ${userData.height} cm, a healthy weight range is approximately <strong>${minHealthyWeight.toFixed(1)} kg to ${maxHealthyWeight.toFixed(1)} kg</strong>.</p>${generateWeightRecommendation(userData.weight, minHealthyWeight, maxHealthyWeight)}</div>`;
+            
+            document.getElementById('statsGrid').innerHTML = `<div class="stat-card"><div class="stat-number">${tdee}</div><div>Maintenance Calories</div></div><div class="stat-card"><div class="stat-number">${apiData.dietPlan.targetCalories}</div><div>Target Daily Calories</div></div><div class="stat-card"><div class="stat-number">${userData.sleepHours}</div><div>Sleep Hours</div></div><div class="stat-card"><div class="stat-number">${userData.waterIntake}</div><div>Water (Glasses)</div></div>`;
+
+            document.getElementById('habitAnalysis').innerHTML = apiData.habitAnalysis.map(habit => `<div class="habit-item habit-${habit.status}"><h4>${habit.category}</h4><p><strong>${habit.message}</strong></p><p><em>💡 ${habit.recommendation}</em></p></div>`).join('');
+
+            const workoutPlan = apiData.workoutPlan;
+            document.getElementById('workoutPlan').innerHTML = `<div class="recommendation"><h4>🎯 Focus: ${workoutPlan.focus}</h4><p>Here is your personalized <strong>${workoutPlan.days.length}-day workout plan</strong>, designed to help you <strong>${userData.goal}</strong>.</p></div>${workoutPlan.days.map(day => `<div class="plan-day"><h4>${day.day}</h4>${day.exercises.map(exercise => `<div class="exercise-item"><strong>${exercise.name}</strong> - ${exercise.details}<div style="color: #666; font-size: 0.9em;">🔥 Est. ${exercise.calories}</div></div>`).join('')}</div>`).join('')}<div class="recommendation"><h4>📝 Workout Notes</h4><ul style="margin: 10px 0; padding-left: 20px;"><li>Rest 60-90 seconds between sets and exercises.</li><li>Stay hydrated throughout your workout.</li><li>Always listen to your body and modify exercises if you feel pain.</li><li>Focus on progressive overload: gradually try to increase the weight, reps, or sets over time.</li><li>Always include a 5-10 minute warm-up before and a cool-down stretch after each session.</li></ul></div>`;
+
+            const dietPlan = apiData.dietPlan;
+            document.getElementById('dietPlan').innerHTML = `<div class="recommendation"><h4>🎯 Nutritional Targets</h4><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin: 15px 0;"><div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 8px;"><div style="font-size: 1.5em; font-weight: bold; color: #667eea;">${dietPlan.targetCalories}</div><div>Daily Calories</div></div><div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 8px;"><div style="font-size: 1.5em; font-weight: bold; color: #51cf66;">${dietPlan.macros.protein}g</div><div>Protein</div></div><div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 8px;"><div style="font-size: 1.5em; font-weight: bold; color: #ffd43b;">${dietPlan.macros.carbs}g</div><div>Carbs</div></div><div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 8px;"><div style="font-size: 1.5em; font-weight: bold; color: #ff8cc8;">${dietPlan.macros.fats}g</div><div>Fats</div></div></div></div>${dietPlan.plans.map(plan => `<div class="plan-day"><h4>${plan.day}</h4>${plan.meals.map(meal => `<div class="meal-item"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;"><strong>${meal.meal}</strong><span style="color: #667eea; font-weight: bold;">${meal.calories}</span></div><ul style="margin: 0; padding-left: 20px;">${meal.foods.map(food => `<li>${food}</li>`).join('')}</ul></div>`).join('')}</div>`).join('')}<div class="recommendation"><h4>🍽️ General Dietary Tips</h4><ul style="margin: 10px 0; padding-left: 20px;"><li>Drink plenty of water throughout the day.</li><li>Prepare meals in advance to stay on track.</li><li>Prioritize whole, unprocessed foods like fruits, vegetables, lean proteins, and whole grains.</li><li>Adjust portion sizes based on your hunger and energy levels.</li><li>Be mindful of liquid calories from sugary drinks, juices, and alcohol.</li></ul></div>`;
+
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.textContent = 'Generating PDF...';
+            downloadBtn.disabled = true;
+            
+            const cardIds = ['analysisCard', 'habitsCard', 'workoutCard', 'dietCard'];
+            const cardTitles = ['Health & Calorie Analysis', 'Habit Analysis', 'Workout Plan', 'Diet Plan'];
+
+            for (let i = 0; i < cardIds.length; i++) {
+                const element = document.getElementById(cardIds[i]);
+                const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+                const imgData = canvas.toDataURL('image/png');
+                
+                const imgProps = doc.getImageProperties(imgData);
+                const pdfWidth = doc.internal.pageSize.getWidth() - 20; // with margin
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+                if (i > 0) {
+                    doc.addPage();
+                }
+
+                doc.setFontSize(16);
+                doc.text(cardTitles[i], 10, 15);
+                doc.addImage(imgData, 'PNG', 10, 25, pdfWidth, pdfHeight);
+            }
+
+            doc.save(`${userData.name}-Health-Plan.pdf`);
+            
+            downloadBtn.textContent = 'Download as PDF 📄';
+            downloadBtn.disabled = false;
+        }
+
+        updateProgress();
+    </script>
+</body>
+</html>
